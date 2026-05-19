@@ -127,3 +127,51 @@ texto_gerado_sem_cache = tokenizador.decode(
 print(f"Tempo de geracao sem cache: {tempo_sem_cache:.2f} segundos")
 print(f"Pico de VRAM sem cache: {pico_vram_sem_cache:.2f} MB")
 print(f"Trecho gerado: {texto_gerado_sem_cache[:200]}...")
+
+print("Recarregando modelo com KV Cache...")
+del modelo
+torch.cuda.empty_cache()
+
+modelo_otimizado = AutoModelForCausalLM.from_pretrained(
+    nome_modelo,
+    quantization_config=config_quantizacao,
+    device_map="auto",
+    attn_implementation="eager"
+)
+
+print("Modelo otimizado carregado.")
+
+
+def gerar_com_otimizacoes(modelo, entrada_ids, quantidade_novos_tokens=30):
+    modelo.config.use_cache = True
+    torch.cuda.reset_peak_memory_stats()
+
+    inicio = time.time()
+
+    with torch.no_grad():
+        saida = modelo.generate(
+            entrada_ids.to(modelo.device),
+            max_new_tokens=quantidade_novos_tokens,
+            do_sample=False,
+            use_cache=True
+        )
+
+    tempo_total = time.time() - inicio
+    pico_vram = torch.cuda.max_memory_allocated() / (1024 ** 2)
+
+    return saida, tempo_total, pico_vram
+
+
+print("Iniciando geracao COM cache...")
+
+resultado_otimizado, tempo_com_cache, pico_vram_com_cache = gerar_com_otimizacoes(
+    modelo_otimizado, entrada_tokenizada, quantidade_novos_tokens=30
+)
+
+texto_gerado_otimizado = tokenizador.decode(
+    resultado_otimizado[0][-100:], skip_special_tokens=True
+)
+
+print(f"Tempo de geracao com otimizacoes: {tempo_com_cache:.2f} segundos")
+print(f"Pico de VRAM com otimizacoes: {pico_vram_com_cache:.2f} MB")
+print(f"Trecho gerado: {texto_gerado_otimizado[:200]}...")
