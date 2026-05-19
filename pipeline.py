@@ -76,3 +76,54 @@ tokens_do_contexto = tokenizador(
 quantidade_tokens = tokens_do_contexto.shape[1]
 print(f"Contexto RAG simulado: {quantidade_tokens} tokens")
 print(f"Equivale a aproximadamente {len(contexto_rag_simulado.split())} palavras")
+
+def gerar_sem_cache(modelo, entrada_ids, quantidade_novos_tokens=100):
+    modelo.config.use_cache = False
+    torch.cuda.reset_peak_memory_stats()
+
+    ids_gerados = entrada_ids.clone().to(modelo.device)
+    inicio = time.time()
+
+    with torch.no_grad():
+        for _ in range(quantidade_novos_tokens):
+            saida = modelo(input_ids=ids_gerados)
+            logits_ultimo = saida.logits[:, -1, :]
+            proximo_token = torch.argmax(logits_ultimo, dim=-1, keepdim=True)
+            ids_gerados = torch.cat([ids_gerados, proximo_token], dim=1)
+
+            if proximo_token.item() == tokenizador.eos_token_id:
+                break
+
+    tempo_total = time.time() - inicio
+    pico_vram = torch.cuda.max_memory_allocated() / (1024 ** 2)
+
+    return ids_gerados, tempo_total, pico_vram
+
+
+prompt_medico = (
+    "Com base nos protocolos de reabilitação acima, redija um resumo clínico "
+    "do plano de recuperação de um atleta profissional com ruptura de LCA:"
+)
+
+texto_completo = contexto_rag_simulado + "\n\n" + prompt_medico
+entrada_tokenizada = tokenizador(
+    texto_completo,
+    return_tensors="pt",
+    truncation=True,
+    max_length=4096
+).input_ids
+
+print("Iniciando geracao SEM cache...")
+print(f"Tokens de entrada: {entrada_tokenizada.shape[1]}")
+
+resultado_sem_cache, tempo_sem_cache, pico_vram_sem_cache = gerar_sem_cache(
+    modelo, entrada_tokenizada, quantidade_novos_tokens=30
+)
+
+texto_gerado_sem_cache = tokenizador.decode(
+    resultado_sem_cache[0][-100:], skip_special_tokens=True
+)
+
+print(f"Tempo de geracao sem cache: {tempo_sem_cache:.2f} segundos")
+print(f"Pico de VRAM sem cache: {pico_vram_sem_cache:.2f} MB")
+print(f"Trecho gerado: {texto_gerado_sem_cache[:200]}...")
