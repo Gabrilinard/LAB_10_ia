@@ -31,3 +31,48 @@ vram_apos_carregamento_mb = torch.cuda.memory_allocated() / (1024 ** 2)
 
 print(f"Modelo carregado com sucesso.")
 print(f"VRAM ocupada pelo modelo quantizado: {vram_apos_carregamento_mb:.2f} MB")
+
+capitulo_base = """
+PROTOCOLO DE REABILITAÇÃO MUSCULAR — DEPARTAMENTO MÉDICO CLUBE DE REGATAS DO FLAMENGO
+
+Capítulo 3 — Lesões do Ligamento Cruzado Anterior em Atletas de Alto Rendimento
+
+A ruptura do ligamento cruzado anterior (LCA) representa uma das lesões mais incapacitantes
+no futebol profissional. O tempo médio de afastamento varia entre 8 e 12 meses, dependendo
+da extensão da lesão, da idade do atleta, do nível de condicionamento pré-lesão e da resposta
+individual ao protocolo cirúrgico adotado. No contexto do futebol de alta performance, onde
+o calendário de jogos é extremamente comprimido — especialmente em competições simultâneas
+como Campeonato Brasileiro, Copa do Brasil, Libertadores e Mundial de Clubes — a pressão
+institucional para reduzir o tempo de recuperação é significativa, porém deve ser contrabalançada
+pela necessidade de garantir a integridade física e a longevidade da carreira do atleta.
+
+Fase 1 — Controle da inflamação aguda (semanas 1 a 3): O objetivo primário é reduzir o edema
+e restaurar a amplitude de movimento passiva. O protocolo PRICE (proteção, repouso, gelo,
+compressão e elevação) é aplicado nas primeiras 72 horas. A crioterapia é administrada por
+períodos de 20 minutos, com intervalos de 40 minutos, durante as horas de vigília do atleta.
+A mobilização passiva assistida começa no segundo dia pós-operatório com amplitude de 0 a 30 graus,
+progredindo gradualmente conforme tolerância e ausência de dor. Analgesia farmacológica segue
+protocolo individualizado prescrito pelo médico responsável, com preferência por anti-inflamatórios
+não esteroidais de meia-vida curta para minimizar interferências no processo de cicatrização ligamentar.
+
+Fase 2 — Fortalecimento muscular progressivo (semanas 4 a 12): O quadríceps femoral e os
+isquiotibiais são trabalhados em cadeia cinética fechada para minimizar o estresse sobre o enxerto.
+Exercícios de leg press com carga progressiva, agachamento parcial e step são introduzidos
+conforme tolerância. A eletromiografia de superfície é utilizada para monitorar o padrão de
+ativação muscular e detectar compensações precoces. A hidroterapia é particularmente útil
+nesta fase, permitindo carga parcial com menor impacto articular. O atleta realiza de 2 a 3
+sessões de fisioterapia por dia, com duração média de 90 minutos cada.
+"""
+
+contexto_rag_simulado = capitulo_base * 18
+
+tokens_do_contexto = tokenizador(
+    contexto_rag_simulado,
+    return_tensors="pt",
+    truncation=True,
+    max_length=4096
+).input_ids
+
+quantidade_tokens = tokens_do_contexto.shape[1]
+print(f"Contexto RAG simulado: {quantidade_tokens} tokens")
+print(f"Equivale a aproximadamente {len(contexto_rag_simulado.split())} palavras")
