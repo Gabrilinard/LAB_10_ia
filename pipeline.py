@@ -175,3 +175,78 @@ texto_gerado_otimizado = tokenizador.decode(
 print(f"Tempo de geracao com otimizacoes: {tempo_com_cache:.2f} segundos")
 print(f"Pico de VRAM com otimizacoes: {pico_vram_com_cache:.2f} MB")
 print(f"Trecho gerado: {texto_gerado_otimizado[:200]}...")
+
+cor_sem_otimizacao = "#C8102E"
+cor_com_otimizacao = "#1A1A1A"
+cor_fundo = "#F5F5F0"
+cor_grade = "#DDDDDD"
+
+rotulos = ["Sem KV Cache", "Com KV Cache\n+ FlashAttn-2"]
+valores_tempo = [tempo_sem_cache, tempo_com_cache]
+valores_vram = [pico_vram_sem_cache, pico_vram_com_cache]
+cores = [cor_sem_otimizacao, cor_com_otimizacao]
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 6))
+fig.patch.set_facecolor(cor_fundo)
+
+barras_tempo = ax1.bar(rotulos, valores_tempo, color=cores, width=0.5, edgecolor="white", linewidth=1.5)
+ax1.set_facecolor(cor_fundo)
+ax1.set_title("Tempo de Geracao (100 tokens)", fontsize=13, fontweight="bold", pad=15)
+ax1.set_ylabel("Segundos", fontsize=11)
+ax1.grid(axis="y", color=cor_grade, linestyle="--", linewidth=0.8)
+ax1.spines["top"].set_visible(False)
+ax1.spines["right"].set_visible(False)
+
+for barra, valor in zip(barras_tempo, valores_tempo):
+    ax1.text(
+        barra.get_x() + barra.get_width() / 2,
+        barra.get_height() + max(valores_tempo) * 0.02,
+        f"{valor:.2f}s",
+        ha="center", va="bottom", fontsize=12, fontweight="bold"
+    )
+
+barras_vram = ax2.bar(rotulos, valores_vram, color=cores, width=0.5, edgecolor="white", linewidth=1.5)
+ax2.set_facecolor(cor_fundo)
+ax2.set_title("Pico de VRAM durante Geracao", fontsize=13, fontweight="bold", pad=15)
+ax2.set_ylabel("Megabytes", fontsize=11)
+ax2.grid(axis="y", color=cor_grade, linestyle="--", linewidth=0.8)
+ax2.spines["top"].set_visible(False)
+ax2.spines["right"].set_visible(False)
+
+for barra, valor in zip(barras_vram, valores_vram):
+    ax2.text(
+        barra.get_x() + barra.get_width() / 2,
+        barra.get_height() + max(valores_vram) * 0.02,
+        f"{valor:.0f} MB",
+        ha="center", va="bottom", fontsize=12, fontweight="bold"
+    )
+
+reducao_tempo = (1 - tempo_com_cache / tempo_sem_cache) * 100
+reducao_vram = (1 - pico_vram_com_cache / pico_vram_sem_cache) * 100
+
+fig.suptitle(
+    f"Impacto das Otimizacoes — {reducao_tempo:.1f}% mais rapido, {reducao_vram:.1f}% menos VRAM",
+    fontsize=14, fontweight="bold", y=1.02
+)
+
+plt.tight_layout()
+plt.savefig("benchmark_otimizacoes.png", dpi=150, bbox_inches="tight", facecolor=cor_fundo)
+plt.show()
+print("Grafico salvo como benchmark_otimizacoes.png")
+
+print("RESUMO DAS METRICAS DO LABORATORIO 10")
+print()
+print(f"VRAM apos carregamento quantizado (4 bits): {vram_apos_carregamento_mb:.2f} MB")
+print(f"Tokens no contexto RAG simulado: {quantidade_tokens}")
+print()
+print("GERACAO SEM KV CACHE")
+print(f"  Tempo total: {tempo_sem_cache:.2f} segundos")
+print(f"  Pico de VRAM: {pico_vram_sem_cache:.2f} MB")
+print()
+print("GERACAO COM KV CACHE + FLASHATTENTION-2")
+print(f"  Tempo total: {tempo_com_cache:.2f} segundos")
+print(f"  Pico de VRAM: {pico_vram_com_cache:.2f} MB")
+print()
+print("GANHO OBTIDO COM AS OTIMIZACOES")
+print(f"  Reducao de tempo: {reducao_tempo:.1f}%")
+print(f"  Reducao de VRAM: {reducao_vram:.1f}%")
